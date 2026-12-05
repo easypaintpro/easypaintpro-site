@@ -1,6 +1,6 @@
 # Easy Paint Pro
 
-> Easy Paint Pro is a simple paint app for Mac in the spirit of classic Paint: a name under every tool, 50+ brushes, gradient, pattern and emoji fills, editable text, shapes and stamps, layers and masks, tab groups, screenshot privacy tools and canvas recording. It needs a Mac with Apple silicon and macOS 14 or later. Every tool is free to try for 7 days, then it's a one-time purchase from this website or an in-app purchase on the Mac App Store. No account, no ads, and pictures stay on the Mac.
+> Easy Paint Pro is a simple paint app for Mac in the spirit of classic Paint: a name under every tool, 50+ brushes, gradient, pattern and emoji fills, editable text, shapes and stamps, layers and masks, tab groups, screenshot privacy tools and canvas recording. It needs a Mac with Apple silicon and macOS 14 or later. Every tool is free to try for 7 days, then it's a one-time in-app purchase of $14.99 on the Mac App Store. No account, no ads, and pictures stay on the Mac.
 
 ## Product
 
@@ -9,7 +9,7 @@
 - [Download](https://easypaintpro.com/download/): free 7-day trial, price, system requirements and the Mac App Store link
 - [Compare](https://easypaintpro.com/compare/): how it compares with the Mac's Preview, Paint on Windows and professional art apps
 - [Gallery](https://easypaintpro.com/gallery.html): pictures made with the app's own tools, including a recording of a pixel-art knight
-- [Schools](https://easypaintpro.com/schools/): use in classrooms, lesson ideas and school licenses
+- [Schools](https://easypaintpro.com/schools/): use in classrooms and lesson ideas
 - [Work](https://easypaintpro.com/work/): marking up screenshots, hiding private details and quick graphics at work
 
 ## Guides
@@ -22,10 +22,10 @@
 
 ## Help
 
-- [Help and FAQ](https://easypaintpro.com/support/): trial, buying, license keys, installing, updating and using the app
-- [Contact](https://easypaintpro.com/contact.html): questions, support, press and licensing for schools and businesses
+- [Help and FAQ](https://easypaintpro.com/support/): trial, buying, installing, updating and using the app
+- [Contact](https://easypaintpro.com/contact.html): questions, support and press
 - [Privacy policy](https://easypaintpro.com/privacy/)
-- [Terms, license and refunds](https://easypaintpro.com/terms/)
+- [Terms and refunds](https://easypaintpro.com/terms/)
 
 ## Follow
 

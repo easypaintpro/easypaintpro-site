@@ -1,22 +1,12 @@
-// ---- Sales links: fill these in as each one goes live -----------------------
-// DOWNLOAD_URL: the notarized .dmg (GitHub release asset on this repository).
-// APP_STORE_URL: the Mac App Store listing.
-// While a value is empty, its buttons show a short notice instead of a dead link.
-const DOWNLOAD_URL = "https://github.com/easypaintpro/easypaintpro-site/releases/latest/download/EasyPaintPro.dmg";
+// ---- Sales link: the Mac App Store listing -------------------------------------
 const APP_STORE_URL = "https://apps.apple.com/app/easy-paint-pro/id6822956115?mt=12";
-// Paddle checkout (live). The client-side token is public by design: it can only
-// open checkouts. Paddle.js loads only when someone chooses Buy.
-const PADDLE_TOKEN = "live_57e942cd69dce4a4ee60057fa73";
-const PADDLE_PRICE_ID = "pri_01m4yftx05h43r750bq0m3e3zf";
-const LICENSE_API = "https://us-central1-easy-paint-pro.cloudfunctions.net/license";
 // Web3Forms access key for the contact form. Messages go to the inbox tied to this key;
 // the address itself never appears on the site. Replace when the key is ready.
 const WEB3FORMS_KEY = "ffe1ef29-6b18-4dd0-accf-be2bf1bd9cf3";
 const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
 const SALES = {
-  download: { url: DOWNLOAD_URL, title: "The download is almost ready.", body: "The free 7-day trial will be available here very soon." },
-  "app-store": { url: APP_STORE_URL, title: "Coming soon to the Mac App Store.", body: "You can download Easy Paint Pro from this website today." },
+  "app-store": { url: APP_STORE_URL, title: "Easy Paint Pro is on the Mac App Store.", body: "Search for Easy Paint Pro in the App Store app." },
 };
 const toast = document.querySelector(".toast");
 let toastTimer;
@@ -28,109 +18,6 @@ const showToast = (title, body) => {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => { toast.hidden = true; }, 4200);
 };
-// ---- Buying: Paddle overlay checkout, then the thank-you page shows the key ----
-const ORDER_KEY = "epp-order";
-let paddleReady;
-function loadPaddle() {
-  paddleReady ??= new Promise((resolve, reject) => {
-    const script = document.createElement("script");
-    script.src = "https://cdn.paddle.com/paddle/v2/paddle.js";
-    script.onload = () => {
-      window.Paddle.Initialize({ token: PADDLE_TOKEN, eventCallback: onPaddleEvent });
-      resolve(window.Paddle);
-    };
-    script.onerror = () => { paddleReady = undefined; script.remove(); reject(new Error("Paddle.js didn't load")); };
-    document.head.append(script);
-  });
-  return paddleReady;
-}
-function onPaddleEvent(event) {
-  if (event?.name !== "checkout.completed") return;
-  const txn = event.data?.transaction_id;
-  if (typeof txn !== "string" || !/^txn_[a-z0-9]+$/.test(txn)) return;
-  let stored = false;
-  try { sessionStorage.setItem(ORDER_KEY, txn); stored = true; } catch { /* private mode */ }
-  try { window.Paddle.Checkout.close(); } catch { /* already closed */ }
-  // The order number stays in this browser: it's never sent to this website's host.
-  location.assign(stored ? "/thanks/" : `/thanks/#${txn}`);
-}
-async function openCheckout(button) {
-  button.setAttribute("aria-busy", "true");
-  try {
-    const paddle = await loadPaddle();
-    paddle.Checkout.open({
-      items: [{ priceId: PADDLE_PRICE_ID, quantity: 1 }],
-      settings: { displayMode: "overlay", theme: "light", allowLogout: true },
-    });
-  } catch {
-    showToast("Checkout didn’t open.", "Check your internet connection and try again.");
-  } finally {
-    button.removeAttribute("aria-busy");
-  }
-}
-document.querySelectorAll('[data-sales="buy"]').forEach((el) => {
-  el.addEventListener("click", (e) => { e.preventDefault(); openCheckout(el); });
-});
-// Paddle payment links (…?_ptxn=txn_…) open their checkout once Paddle.js starts.
-if (new URLSearchParams(location.search).has("_ptxn")) loadPaddle().catch(() => {});
-
-// ---- Thank-you page: fetch the new key from the license server -----------------
-const licenseCard = document.getElementById("license-card");
-if (licenseCard) {
-  const status = document.getElementById("key-status");
-  const ready = document.getElementById("key-ready");
-  const keyBox = document.getElementById("license-key");
-  const meta = document.getElementById("key-meta");
-  const copyButton = document.getElementById("copy-key");
-  const copyStatus = document.getElementById("copy-status");
-  let txn = location.hash.slice(1);
-  try { txn = sessionStorage.getItem(ORDER_KEY) || txn; } catch { /* private mode */ }
-  const emailHelp = "If it isn’t in your inbox in a few minutes, check your spam folder or contact us.";
-
-  const finish = (text) => { status.textContent = text; };
-  const showKey = (result) => {
-    keyBox.value = result.key;
-    meta.textContent = `Licensed to ${result.name}. We also emailed it to ${result.email}. Keep that email: it’s your proof of purchase.`;
-    ready.hidden = false;
-    const fit = () => { keyBox.style.height = "auto"; keyBox.style.height = `${keyBox.scrollHeight + 2}px`; };
-    fit();
-    addEventListener("resize", fit);
-    finish("Here’s your license key. Copy it, then paste it into Easy Paint Pro.");
-  };
-  copyButton.addEventListener("click", async () => {
-    try {
-      await navigator.clipboard.writeText(keyBox.value);
-      copyStatus.textContent = "Copied.";
-    } catch {
-      keyBox.focus();
-      keyBox.select();
-      copyStatus.textContent = "Selected. Press ⌘C to copy.";
-    }
-  });
-
-  if (!/^txn_[a-z0-9]+$/.test(txn)) {
-    finish(`Your license key is on its way to your email. ${emailHelp}`);
-  } else {
-    const waits = [800, 1200, 1500, 2000, 2000, 3000, 3000, 4000, 5000, 5000, 5000, 8000, 10000, 10000, 15000];
-    const poll = async (attempt) => {
-      try {
-        const response = await fetch(`${LICENSE_API}/claim`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ txn }),
-        });
-        const result = await response.json();
-        if (result.ok && typeof result.key === "string") { showKey(result); return; }
-        if (result.error === "revoked") { finish("This order was refunded, so its license key no longer works."); return; }
-        if (result.error === "expired" || result.error === "invalid") { finish(`Your license key is in the email we sent you. ${emailHelp}`); return; }
-      } catch { /* offline or server busy: keep trying */ }
-      if (attempt < waits.length) setTimeout(() => poll(attempt + 1), waits[attempt]);
-      else finish(`This is taking longer than usual. Your key will arrive by email within a few minutes. ${emailHelp} Your order number is ${txn}.`);
-    };
-    poll(0);
-  }
-}
-
 document.querySelectorAll("[data-sales]").forEach((el) => {
   const item = SALES[el.dataset.sales];
   if (!item) return;
@@ -483,25 +370,16 @@ document.querySelectorAll(".toolbar-tour, .replay-video").forEach((fig) => {
 const form = document.getElementById("contact-form");
 if (form) {
   const status = document.getElementById("form-status");
-  const licenseFields = document.getElementById("license-fields");
   const submit = form.querySelector('button[type="submit"]');
   const topicInputs = [...form.querySelectorAll('input[name="topic"]')];
-  const isLicense = (v) => v === "School or educator license" || v === "Business license";
-
-  const syncTopic = () => {
-    const v = form.querySelector('input[name="topic"]:checked')?.value || "";
-    const show = isLicense(v);
-    licenseFields.hidden = !show;
-    licenseFields.querySelectorAll("input").forEach((i) => { i.required = show && i.dataset.required === "true"; });
-  };
-  topicInputs.forEach((i) => i.addEventListener("change", syncTopic));
+  const syncTopic = () => {};
   const param = new URLSearchParams(location.search).get("topic");
   if (param) {
-    const map = { education: "School or educator license", business: "Business license", support: "Help with the app", press: "Press" };
+    // Old links (?topic=education or business) now open a general question.
+    const map = { education: "Question or feedback", business: "Question or feedback", support: "Help with the app", press: "Press" };
     const match = topicInputs.find((i) => i.value === map[param]);
     if (match) match.checked = true;
   }
-  syncTopic();
 
   const show = (kind, text) => { status.hidden = false; status.className = `form-status ${kind}`; status.textContent = text; };
 
